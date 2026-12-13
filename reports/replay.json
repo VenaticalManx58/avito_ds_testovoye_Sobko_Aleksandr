@@ -1,8 +1,0 @@
-{
-  "queries": 31038,
-  "answer_sha256": "94fdff474e30f05a8682b8053810ea324e9d88a3dda26880718aed90912fb9d7",
-  "repeated_prediction_sha256": "94fdff474e30f05a8682b8053810ea324e9d88a3dda26880718aed90912fb9d7",
-  "match": true,
-  "environment": "macOS arm64, CPython 3.12.16; saved weights",
-  "scope": "Repeated inference in original environment; full local inference not repeated on Windows"
-}

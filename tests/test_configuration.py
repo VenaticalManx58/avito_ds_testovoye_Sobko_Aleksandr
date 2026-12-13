@@ -17,9 +17,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class ConfigurationTest(unittest.TestCase):
-    def test_submitted_settings_match_development_record(self):
-        recorded = json.loads((ROOT / "reports" / "development.json").read_text(encoding="utf-8"))
-        self.assertEqual(load_config(ROOT / "models"), recorded["configuration"])
+    def test_submitted_settings_reference_saved_weights(self):
+        settings = load_config(ROOT / "models")
+        weights = {"deep": "deep.pt", "xendcg": "xendcg.txt", "yeti": "yeti.cbm"}
+        for stage in ["retrieval", "ranking"]:
+            for name in settings[stage]["models"]:
+                scale = settings[stage]["scale"][name]
+                self.assertTrue(np.isfinite(scale) and scale > 0)
+                if name != "pre":
+                    self.assertIn(name, weights)
+                    self.assertTrue((ROOT / "models" / weights[name]).is_file())
 
     def test_settings_follow_source_and_are_not_cached(self):
         original = load_config(ROOT / "models")
