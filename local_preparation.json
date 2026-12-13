@@ -1,0 +1,13 @@
+{
+  "source_archive_sha256": "eb52665ffb0c6460281f190fb16a893dadb3e7987c13bf2ef6733367401c43db",
+  "source_files_preserved": true,
+  "python_syntax": "all .py parsed",
+  "answer_verified_locally": true,
+  "full_training_repeated_locally": false,
+  "source_end_to_end_tests_repeated_locally": false,
+  "answer_extra_present": false,
+  "original_platform": "macOS arm64 / CPython 3.12.16",
+  "preparation_platform": "Windows",
+  "source_metadata_files": "Root JSON reports are supplied original run results; submission_checks are local checks",
+  "extra_cli_isolated_tests": "3 passed"
+}

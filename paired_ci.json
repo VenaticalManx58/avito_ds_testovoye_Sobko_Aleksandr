@@ -1,0 +1,30 @@
+{
+  "method": "Paired buyer-cluster bootstrap, percentile 95% CI",
+  "estimand": "v3 minus v2, macro over queries with at least one eligible target",
+  "seed": 2027,
+  "repeats": 2000,
+  "queries": 527337,
+  "positive": 9706,
+  "empty": 517631,
+  "positive_buyers": 7708,
+  "ndcg10": {
+    "v2": 0.17914828421197868,
+    "v3": 0.1842728653684537,
+    "change": 0.0051245811564750166,
+    "ci95": [
+      0.0034802366005213864,
+      0.006911388663072091
+    ],
+    "relative_change": 0.028605248322731987
+  },
+  "recall100": {
+    "v2": 0.4342740809724501,
+    "v3": 0.4487543160317902,
+    "change": 0.014480235059340096,
+    "ci95": [
+      0.01102637541738286,
+      0.017709753849647125
+    ],
+    "relative_change": 0.033343539699433974
+  }
+}

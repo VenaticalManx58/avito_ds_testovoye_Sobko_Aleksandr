@@ -1,0 +1,22 @@
+[
+  {
+    "day": 2,
+    "queries": 120000,
+    "targets": 3181,
+    "seen_or_saved_by_buyer": 644,
+    "saved_by_buyer": 283,
+    "known_only_from_others": 1558,
+    "no_events_before_cut": 979,
+    "same_location_as_anchor": 2345
+  },
+  {
+    "day": 1,
+    "queries": 527337,
+    "targets": 17202,
+    "seen_or_saved_by_buyer": 3206,
+    "saved_by_buyer": 1374,
+    "known_only_from_others": 8214,
+    "no_events_before_cut": 5782,
+    "same_location_as_anchor": 12999
+  }
+]

@@ -1,0 +1,145 @@
+[
+  {
+    "day": 14,
+    "available": 394363,
+    "queries": 394363,
+    "positives": 5125,
+    "empty": 389238,
+    "targets": 7733,
+    "rows": 950460,
+    "lists": 3207,
+    "found": 4207
+  },
+  {
+    "day": 13,
+    "available": 400378,
+    "queries": 400378,
+    "positives": 5272,
+    "empty": 395106,
+    "targets": 7999,
+    "rows": 974195,
+    "lists": 3284,
+    "found": 4345
+  },
+  {
+    "day": 12,
+    "available": 404788,
+    "queries": 404788,
+    "positives": 5384,
+    "empty": 399404,
+    "targets": 8075,
+    "rows": 1030151,
+    "lists": 3404,
+    "found": 4437
+  },
+  {
+    "day": 11,
+    "available": 403222,
+    "queries": 403222,
+    "positives": 5277,
+    "empty": 397945,
+    "targets": 8003,
+    "rows": 1011080,
+    "lists": 3339,
+    "found": 4402
+  },
+  {
+    "day": 10,
+    "available": 440609,
+    "queries": 440609,
+    "positives": 5925,
+    "empty": 434684,
+    "targets": 9099,
+    "rows": 1121187,
+    "lists": 3710,
+    "found": 4933
+  },
+  {
+    "day": 9,
+    "available": 484068,
+    "queries": 484068,
+    "positives": 6153,
+    "empty": 477915,
+    "targets": 9470,
+    "rows": 1176911,
+    "lists": 3874,
+    "found": 5140
+  },
+  {
+    "day": 8,
+    "available": 431458,
+    "queries": 431458,
+    "positives": 6070,
+    "empty": 425388,
+    "targets": 9513,
+    "rows": 1124458,
+    "lists": 3676,
+    "found": 5057
+  },
+  {
+    "day": 7,
+    "available": 446217,
+    "queries": 446217,
+    "positives": 6445,
+    "empty": 439772,
+    "targets": 10251,
+    "rows": 1236880,
+    "lists": 4036,
+    "found": 5541
+  },
+  {
+    "day": 6,
+    "available": 460717,
+    "queries": 460717,
+    "positives": 7142,
+    "empty": 453575,
+    "targets": 11495,
+    "rows": 1353789,
+    "lists": 4402,
+    "found": 6063
+  },
+  {
+    "day": 5,
+    "available": 481019,
+    "queries": 481019,
+    "positives": 7567,
+    "empty": 473452,
+    "targets": 12496,
+    "rows": 1461046,
+    "lists": 4803,
+    "found": 6752
+  },
+  {
+    "day": 4,
+    "available": 474511,
+    "queries": 474511,
+    "positives": 7523,
+    "empty": 466988,
+    "targets": 12851,
+    "rows": 1447938,
+    "lists": 4725,
+    "found": 6820
+  },
+  {
+    "day": 3,
+    "available": 517374,
+    "queries": 517374,
+    "positives": 8351,
+    "empty": 509023,
+    "targets": 14153,
+    "rows": 1551894,
+    "lists": 5037,
+    "found": 7137
+  },
+  {
+    "day": 2,
+    "available": 568053,
+    "queries": 120000,
+    "positives": 1884,
+    "empty": 118116,
+    "targets": 3181,
+    "rows": 603088,
+    "lists": 1884,
+    "found": 1475
+  }
+]

@@ -1,0 +1,19 @@
+{
+  "selector": "net",
+  "ranker": "all_models",
+  "models": [
+    "logloss",
+    "net",
+    "lambda",
+    "yeti",
+    "softmax"
+  ],
+  "scale": {
+    "logloss": 1.0608081313584794,
+    "net": 1.648158073425293,
+    "lambda": 1.2289728371363982,
+    "yeti": 1.2990836173962887,
+    "softmax": 1.2981466697754878
+  },
+  "development_day": 2
+}

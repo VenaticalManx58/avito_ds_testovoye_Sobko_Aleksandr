@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.csv -text
+*.cbm binary
+*.pt binary
+*.npz binary

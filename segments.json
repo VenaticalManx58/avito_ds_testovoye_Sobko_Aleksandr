@@ -1,0 +1,44 @@
+{
+  "at_least_one_personal": {
+    "queries": 2640,
+    "targets": 5896,
+    "v2": {
+      "ndcg10": 0.5014980080271443,
+      "recall100": 0.839087766878984,
+      "retrieved": 3661
+    },
+    "v3": {
+      "ndcg10": 0.5002203399817435,
+      "recall100": 0.8399424410347689,
+      "retrieved": 3712
+    }
+  },
+  "no_personal_but_warm": {
+    "queries": 4664,
+    "targets": 7937,
+    "v2": {
+      "ndcg10": 0.08894907919592708,
+      "recall100": 0.42621623614024073,
+      "retrieved": 2803
+    },
+    "v3": {
+      "ndcg10": 0.10033677824065364,
+      "recall100": 0.45586649808592766,
+      "retrieved": 2999
+    }
+  },
+  "only_items_without_past_activity": {
+    "queries": 2402,
+    "targets": 3369,
+    "v2": {
+      "ndcg10": 0.0,
+      "recall100": 0.004995836802664446,
+      "retrieved": 12
+    },
+    "v3": {
+      "ndcg10": 0.0,
+      "recall100": 0.004995836802664446,
+      "retrieved": 12
+    }
+  }
+}

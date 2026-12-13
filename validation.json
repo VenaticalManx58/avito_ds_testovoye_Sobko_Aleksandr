@@ -1,0 +1,19 @@
+{
+  "cut_us": -86400000000,
+  "label_end_exclusive_us": 0,
+  "queries": 527337,
+  "buyers": 200731,
+  "empty": 517631,
+  "positive": 9706,
+  "relevant": 17202,
+  "retrieved": 6723,
+  "top10_hits": 3518,
+  "positive_query_mean": {
+    "ndcg10": 0.1842728653684537,
+    "recall100": 0.4487543160317902
+  },
+  "all_queries_zero_for_empty": {
+    "ndcg10": 0.0033916687645020385,
+    "recall100": 0.008259631680319332
+  }
+}
