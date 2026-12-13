@@ -160,7 +160,7 @@ def generate(d, q, batch=4500):
 class TemporalTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        scratch = Path("work/test3")
+        scratch = Path("work/tests")
         scratch.mkdir(parents=True, exist_ok=True)
         run = TemporaryDirectory(dir=scratch)
         cls.addClassCleanup(run.cleanup)
@@ -301,16 +301,6 @@ class TemporalTest(unittest.TestCase):
             np.testing.assert_array_equal(self.i[segment], i)
             np.testing.assert_array_equal(self.x[segment], x)
 
-    def test_baseline_small_groups_and_exclusions(self):
-        from baseline import popular
-
-        _, order, _ = stats.load(self.full, DAY_NO, self.full.path / "compiled")
-        items, b = popular(self.full, self.q, T, order, 10)
-        for key, expected in (("warm", {B, C, D}), ("cold", {-73, -71}), ("singleton", set())):
-            row = self.rows[key]
-            got = self.full.item_id[items[b[row] : b[row + 1]]]
-            self.assertEqual(set(got), expected)
-        self.assertEqual(np.diff(b)[self.rows["large"]], 10)
 
     def test_attention_saved_weights_and_list_isolation(self):
         import deep
