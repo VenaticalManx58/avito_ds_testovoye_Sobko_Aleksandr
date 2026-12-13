@@ -173,8 +173,8 @@ def infer(scorer, config, x, ptr, items, names):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
-    a.add_argument("--temp", type=Path, default=Path("work/v3"))
-    a.add_argument("--out", type=Path, default=Path("outputs/v3"))
+    a.add_argument("--temp", type=Path, default=Path("work/cache"))
+    a.add_argument("--out", type=Path, default=Path("outputs/model"))
     a.add_argument("--threads", type=int, default=6)
     args = a.parse_args()
     select(Scorer(args.out, args.threads), args.temp, args.out)

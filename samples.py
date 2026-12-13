@@ -72,7 +72,7 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--data", type=Path, required=True)
     a.add_argument("--cache", type=Path, default=Path("work/index"))
-    a.add_argument("--temp", type=Path, default=Path("work/v3"))
+    a.add_argument("--temp", type=Path, default=Path("work/cache"))
     a.add_argument("--threads", type=int, default=8)
     args = a.parse_args()
     d = stats.init(args.data, args.cache, args.threads)

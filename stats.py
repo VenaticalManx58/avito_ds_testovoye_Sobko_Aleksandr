@@ -83,7 +83,7 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--data", type=Path, required=True)
     a.add_argument("--cache", type=Path, default=Path("work/index"))
-    a.add_argument("--temp", type=Path, default=Path("work/v3"))
+    a.add_argument("--temp", type=Path, default=Path("work/cache"))
     args = a.parse_args()
     d = init(args.data, args.cache)
     for day in [2, *range(14, 2, -1), 0, 1]:

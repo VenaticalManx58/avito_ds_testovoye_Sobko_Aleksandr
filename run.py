@@ -128,7 +128,7 @@ def main():
     a = argparse.ArgumentParser(description=__doc__)
     a.add_argument("--data", type=Path, required=True)
     a.add_argument("--cache", type=Path, default=Path("work/index"))
-    a.add_argument("--temp", type=Path, default=Path("work/v3"))
+    a.add_argument("--temp", type=Path, default=Path("work/cache"))
     a.add_argument("--out", type=Path, default=Path("results"))
     a.add_argument("--src", type=Path, default=Path(__file__).parent)
     a.add_argument("--threads", type=int, default=8)

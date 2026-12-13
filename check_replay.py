@@ -22,7 +22,7 @@ def main():
     args = parser.parse_args()
     expected, actual = sha256(args.reference), sha256(args.answer)
     if expected != EXPECTED:
-        raise SystemExit("Reference differs from the submitted V3 file.")
+        raise SystemExit("Reference differs from the submitted file.")
     if actual != expected:
         raise SystemExit(f"Predictions differ: expected {expected}, got {actual}")
     print(f"MATCH: {actual}")

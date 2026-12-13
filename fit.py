@@ -118,8 +118,8 @@ def fit(mode, temp, out, threads):
 
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
-    a.add_argument("--temp", type=Path, default=Path("work/v3"))
-    a.add_argument("--out", type=Path, default=Path("outputs/v3"))
+    a.add_argument("--temp", type=Path, default=Path("work/cache"))
+    a.add_argument("--out", type=Path, default=Path("outputs/model"))
     a.add_argument("--threads", type=int, default=6)
     a.add_argument("modes", nargs="+", choices=MODES)
     args = a.parse_args()
