@@ -56,7 +56,7 @@ class ExtraPredictionTest(unittest.TestCase):
             self.assertEqual(rows[0]["item_ids"], " ".join(map(str, range(-10, 0))))
             self.assertEqual(rows[1]["item_ids"], "2 3")
             self.assertTrue((Path(folder) / "answer_extra.csv").is_file())
-            self.assertTrue((Path(folder) / "verification_extra.json").is_file())
+            self.assertTrue((Path(folder) / "reports" / "verification_extra.json").is_file())
             self.assertFalse((Path(folder) / "answer_extra.partial.csv").exists())
 
     def test_failed_verification_never_publishes_final_file(self):
@@ -64,7 +64,7 @@ class ExtraPredictionTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "verification failed"):
                 self.run_cli(folder, broken=True)
             self.assertFalse((Path(folder) / "answer_extra.csv").exists())
-            self.assertFalse((Path(folder) / "verification_extra.json").exists())
+            self.assertFalse((Path(folder) / "reports" / "verification_extra.json").exists())
 
     def test_empty_request_file(self):
         with TemporaryDirectory() as folder:

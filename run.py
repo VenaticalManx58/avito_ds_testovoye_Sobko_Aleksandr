@@ -6,21 +6,20 @@ os.environ.setdefault("VECLIB_MAXIMUM_THREADS", "3")
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 import csv
-import json
 from multiprocessing import get_context
 from pathlib import Path
 import numpy as np
 from index_data import DAY, log, Index
 from samples import samples, DAYS, write_record
 from fit import MODES, fit
-from selection import Scorer, select, infer, topk, rows, quality
+from selection import Scorer, select, infer, topk, rows, quality, load_config
 from pool import generate, kernel, stats
 from recommend import targets, lookup
 from verify import verify
 
 
 def config(src):
-    return json.loads((src / "selection.json").read_text())
+    return load_config(src)
 
 
 def ranked(d, day, q, temp, src, threads, batch):
@@ -105,7 +104,7 @@ def evaluate(d, temp, src, out, threads, jobs=2):
     )
     log("Validation", result)
     np.savez(temp / "heldout_metrics.npz", ndcg=nd, recall=rec, size=den, user=q["user"])
-    write_record(result, out / "validation.json")
+    write_record(result, out / "reports" / "validation.json")
 
 
 def predict(d, data, temp, src, out, threads):
@@ -121,7 +120,7 @@ def predict(d, data, temp, src, out, threads):
             log("Test", start + len(b) - 1)
     report = verify(data, path)
     log("Verified", report)
-    write_record(report, out / "verification.json")
+    write_record(report, out / "reports" / "verification.json")
 
 
 def main():
@@ -148,7 +147,7 @@ def main():
     if args.mode == "all":
         src = out
         records = [samples(d, day, temp, threads) for day in (*DAYS, 2)]
-        write_record(records, out / "training.json")
+        write_record(records, out / "reports" / "training.json")
         for mode in MODES:
             fit(mode, temp, out, 5)
         select(Scorer(src, threads), temp, out)

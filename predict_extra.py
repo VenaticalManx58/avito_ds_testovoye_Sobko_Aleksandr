@@ -7,6 +7,7 @@ from pathlib import Path
 
 import stats
 from run import ranked
+from samples import write_record
 from verify import verify
 
 
@@ -45,9 +46,7 @@ def main():
     assert processed == expected
     report = verify(args.data, pending, requests="requests_extra.parquet")
     pending.replace(answer)
-    (args.out / "verification_extra.json").write_text(
-        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    write_record(report, args.out / "reports" / "verification_extra.json")
     print(json.dumps(report, ensure_ascii=False, indent=2), flush=True)
     print(answer.resolve(), flush=True)
 

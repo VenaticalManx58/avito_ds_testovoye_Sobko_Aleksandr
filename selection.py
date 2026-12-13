@@ -2,6 +2,8 @@
 
 import argparse
 import json
+from pprint import pformat
+import runpy
 from pathlib import Path
 import numpy as np
 from samples import log, write_record
@@ -117,6 +119,21 @@ def choose(scores, registry, b, item, y, den, metric):
     return dict(name=best, models=registry[best], scale=scale), report
 
 
+def load_config(src):
+    """Load settings from the same folder as weights, without module caching."""
+    return runpy.run_path(str(Path(src) / "model_config.py"))["CONFIG"]
+
+
+def save_config(config, out):
+    """Keep a retrained ensemble's settings next to its saved weights."""
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    source = '"""Ensemble settings for the weights in this folder."""\n\nCONFIG = '
+    (out / "model_config.py").write_text(
+        source + pformat(config, sort_dicts=False, width=88) + "\n", encoding="utf-8"
+    )
+
+
 def select(scorer, temp, out):
     with np.load(temp / "lists2.npz") as data:
         x = data["x"]
@@ -148,9 +165,9 @@ def select(scorer, temp, out):
             rerank_models=RANK,
             configuration=config,
         ),
-        out / "development.json",
+        out / "reports" / "development.json",
     )
-    write_record(config, out / "selection.json")
+    save_config(config, out)
     return config
 
 

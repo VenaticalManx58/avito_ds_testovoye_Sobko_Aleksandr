@@ -12,7 +12,8 @@ DAYS = tuple(range(14, 2, -1))
 
 
 def write_record(value, file):
-    file.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def samples(d, day, temp, threads):

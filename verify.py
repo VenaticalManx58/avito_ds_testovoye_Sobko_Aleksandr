@@ -154,5 +154,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     report = json.dumps(verify(args.data, args.answer, args.requests, args.cut_us), indent=2)
     if args.report:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(report + "\n", encoding="utf-8")
     print(report)
