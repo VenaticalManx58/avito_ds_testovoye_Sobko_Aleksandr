@@ -1,0 +1,7 @@
+{
+  "metric": "NDCG@10",
+  "value": 0.18283,
+  "source": "Stepik result screenshot supplied by user",
+  "answer_sha256": "94fdff474e30f05a8682b8053810ea324e9d88a3dda26880718aed90912fb9d7",
+  "hidden_recall100": null
+}
