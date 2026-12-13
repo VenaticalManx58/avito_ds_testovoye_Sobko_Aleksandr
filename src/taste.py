@@ -1,11 +1,11 @@
-"""Buyer profiles in listing-statistic space. Inputs h and p are as-of-cut snapshots."""
+"""профиль покупателя в пространстве статистик объявлений до отсечения."""
 
 import numpy as np
 from recommend import lookup
 
 
 def taste(d, cut, q, h, p, r, i):
-    """Compare with prior choices in this group without letting an item match itself."""
+    """сравниваем кандидата с прошлым выбором покупателя, исключая совпадение с самим собой."""
     r, i = np.asarray(r, np.intp), np.asarray(i, np.intp)
     n = len(q["a"])
     hr, item = h["r"], h["item"]
@@ -16,8 +16,8 @@ def taste(d, cut, q, h, p, r, i):
     ar = np.flatnonzero(ai < len(item))
 
     def measures(ids, hit, ix):
-        # Remove this buyer's own events from the cross-buyer counts. In particular
-        # a contacted item must not get a guaranteed +1 in the contact profile.
+        # вычитаем собственные события покупателя из общих счётчиков.
+        # прошлый контакт не должен автоматически добавлять единицу в профиль сообщений.
         u = p["users"][ids].astype(np.float32)
         m = p["msg"][ids].astype(np.float32)
         v = p["views"][ids].astype(np.float32)
@@ -49,7 +49,7 @@ def taste(d, cut, q, h, p, r, i):
     msg = h["blocked"] * decay
     saved = (h["saved"] > 0) * decay
     weight = (1 + np.log1p(h["seen"])) * decay + 4 * msg + 2 * saved
-    # A unit anchor prior makes the profile well-defined for new buyers.
+    # добавляем опору с единичным весом, чтобы профиль был определён и у нового покупателя.
     mass = sums(weight) + 1
     msg_mass, save_mass = sums(msg), sums(saved)
     out = {}
@@ -58,10 +58,10 @@ def taste(d, cut, q, h, p, r, i):
         y, z, ref = hist[name], cand[name], anchor[name]
         mean = (sums(weight * y) + ref) / mass
         delta = z - mean[r]
-        # Removing the candidate from a weighted mean rescales its residual.
+        # исключение кандидата из среднего меняет масштаб его отклонения.
         delta[seen] *= mass[hr[match]] / (mass[hr[match]] - weight[match])
         out["taste_delta_" + name] = delta
-        # The anchor regularizes sparse action-specific profiles.
+        # опора сглаживает профиль при малом числе сообщений или сохранений.
         cm = (sums(msg * y) + 0.25 * ref) / (msg_mass + 0.25)
         sm = (sums(saved * y) + 0.25 * ref) / (save_mass + 0.25)
         da = np.abs(z - ref[r])
@@ -80,7 +80,7 @@ def taste(d, cut, q, h, p, r, i):
     out["taste_other_rate"] = cand["rate"]
     out["taste_other_save_rate"] = cand["save_rate"]
 
-    # Match the most strongly supported contact/favorite locality.
+    # находим локацию с наибольшим весом контактов и избранного.
     intent = 3 * msg + saved
     positive = np.flatnonzero(intent > 0)
     key = hr[positive].astype(np.int64) * (1 << 32) + d.location_id[item[positive]]
@@ -90,7 +90,7 @@ def taste(d, cut, q, h, p, r, i):
     loc_row = hr[sample]
     top = np.zeros(n, np.float32)
     place = np.zeros(n, d.location_id.dtype)
-    # Largest signed location wins equal-weight ties.
+    # при равных весах выбираем больший знаковый идентификатор локации.
     j = np.lexsort((loc_weight, loc_row))
     j = j[np.r_[loc_row[j][1:] != loc_row[j][:-1], True][: len(j)]]
     top[loc_row[j]] = loc_weight[j]

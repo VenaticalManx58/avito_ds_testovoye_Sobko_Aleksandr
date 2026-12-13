@@ -1,4 +1,4 @@
-"""Model training on temporally separated, complete query groups."""
+"""обучение моделей на целых группах запросов с разделением по времени."""
 
 from pathlib import Path
 import numpy as np

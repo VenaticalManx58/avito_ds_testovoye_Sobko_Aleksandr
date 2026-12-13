@@ -1,4 +1,4 @@
-"""Generate a broad pool from graph, personal interactions and geo-aware trends."""
+"""объединение кандидатов из связей, личной истории и локальных трендов."""
 
 from pathlib import Path
 import ctypes
@@ -49,7 +49,7 @@ def ptr(row, n):
 
 
 def geos(d, q, h, loc):
-    # Anchor locality plus the two strongest other localities in this buyer/group.
+    # локация опоры и две другие локации с наибольшим интересом покупателя в группе.
     keys, lp, order = loc
     a = q["a"]
     ll = np.zeros((len(a), 3), INT)
@@ -90,7 +90,7 @@ def expand(d, cut, q, h, pop, top, hot, loc, fn, threads):
     pref = np.where(is_anchor, 6.0, pref)
     order, rk = by_row(row, pref, item)
     chosen = order[rk < 42]
-    # Explicit anchor seed also for a new buyer without a matching event.
+    # опору добавляем явно, даже если у нового покупателя нет подходящего события.
     chosen = chosen[~is_anchor[chosen]]
     sr = np.r_[np.arange(n, dtype=INT), row[chosen]]
     si = np.r_[a, item[chosen]]
@@ -102,7 +102,7 @@ def expand(d, cut, q, h, pop, top, hot, loc, fn, threads):
     sa = np.r_[(cut - q["at"]) / H, h["recent_h"][chosen]]
     ai = lookup(h["key"], np.arange(n, dtype=LONG) * d.n + a)
     own[:n] = np.where(take_feature(h["blocked"], ai) > 0, 2, take_feature(h["saved"], ai) > 0)
-    # Up to sixteen more seeds in the same category but a different region.
+    # до шестнадцати исходных объявлений той же микрокатегории из других регионов.
     u = q["user"]
     cr, z = span(np.searchsorted(d.u, u), np.searchsorted(d.u, u, side="right"))
     keep = (d.t[z] < cut) & (d.eg[z] != g[cr]) & (d.cat[d.eg[z]] == d.cat[g][cr])
@@ -172,7 +172,7 @@ def expand(d, cut, q, h, pop, top, hot, loc, fn, threads):
     out, pos = span(np.arange(n, dtype=INT) * MAXOUT, np.arange(n, dtype=INT) * MAXOUT + length)
     i = ids.ravel()[pos]
     graph = xf.reshape(-1, len(FIELDS))[pos].T.copy()
-    # Invariant checks apply to every generated pool before learning or scoring.
+    # проверяем допустимость каждого пула до обучения и скоринга.
     blocked = h["key"][h["blocked"] > 0]
     na = count(blocked // d.n, n)
     ab = lookup(blocked, np.arange(n, dtype=LONG) * d.n + a) < len(blocked)

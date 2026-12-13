@@ -1,4 +1,4 @@
-"""Check that regenerated predictions match the submitted file byte for byte."""
+"""проверка побайтового совпадения предиктов с отправленным файлом."""
 
 import argparse
 import hashlib
@@ -18,7 +18,7 @@ def sha256(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--answer", type=Path, required=True)
-    parser.add_argument("--reference", type=Path, default=Path(__file__).parent / "answer.csv")
+    parser.add_argument("--reference", type=Path, default=Path(__file__).resolve().parents[1] / "answer.csv")
     args = parser.parse_args()
     expected, actual = sha256(args.reference), sha256(args.answer)
     if expected != EXPECTED:

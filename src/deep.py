@@ -1,4 +1,4 @@
-"""Listwise ranking ensemble. Torch CPU, no feature lookup at model time."""
+"""ансамбль сетей для ранжирования списка на готовых признаках."""
 
 from pathlib import Path
 import numpy as np
@@ -15,7 +15,7 @@ TAIL = 40
 
 
 class ListModel(nn.Module):
-    """Attention pooling over a list followed by a gated residual interaction."""
+    """контекст списка через внимание и его объединение с вектором кандидата."""
 
     def __init__(self, d):
         super().__init__()
@@ -44,7 +44,7 @@ def _bounds(ptr, n):
 
 
 def _gather(raw, idx):
-    # Wrap the source without copying it. Gather and transform only this mini-batch.
+    # исходную матрицу не копируем; преобразуем только текущий мини-батч.
     x = torch.from_numpy(raw).index_select(0, torch.from_numpy(idx.ravel()))
     x = x.float().view(*idx.shape, raw.shape[1])
     return x.abs().log1p_().copysign_(x)
@@ -59,8 +59,8 @@ def _batches(rng, first, size, y):
         rows = np.minimum(rank, lens - 1) + first[q, None]
         valid = rank < lens
         target = (y[rows] > 0) & valid
-        # Always keep positives and the first HEAD source candidates. Sample
-        # at most TAIL other negatives, uniformly without replacement per list.
+        # оставляем все положительные и первые HEAD кандидатов.
+        # из остальных отрицательных случайно берём до TAIL без повторов.
         tail = valid & (rank >= HEAD)
         cand = tail & ~target
         nneg = cand.sum(axis=1, keepdims=True)
@@ -71,11 +71,11 @@ def _batches(rng, first, size, y):
         chosen = np.argpartition(priority, width - 1, axis=1)[:, :width]
         idx = np.take_along_axis(rows, chosen, axis=1)
         n = lens - np.maximum(0, nneg - TAIL)
-        # Keep exactly n: argpartition has no ordering guarantees inside its prefix.
+        # оставляем ровно n элементов: внутри части argpartition порядок не гарантирован.
         selected = np.take_along_axis(priority, chosen, axis=1)
         mask = np.empty_like(selected, dtype=bool)
         np.put_along_axis(mask, selected.argsort(axis=1), np.arange(width)[None, :] < n, axis=1)
-        # Correct the sampled logits for differential retention of negatives.
+        # поправка логитов на разную долю сохранённых отрицательных примеров.
         shift = np.log(np.maximum(1.0, nneg / TAIL)) * (chosen >= HEAD)
         labels = (y[idx] > 0) & mask
         yield (
@@ -115,11 +115,11 @@ def fit(x, y, ptr, names, path, threads=6):
                 z = _gather(x, idx).sub_(mean).mul_(scale).clamp_(-6.0, 6.0)
                 logits = model(z, mask) + correction
                 if run == 0:
-                    # ListNet with uniform mass over relevant candidates.
+                    # функция ListNet с одинаковой массой на все релевантные объявления.
                     cost = -logits.log_softmax(dim=1)
                 else:
-                    # One positive vs all negatives, without competition
-                    # between a buyer's different positive contacts.
+                    # каждый положительный сравниваем со всеми отрицательными.
+                    # другие положительные объявления покупателя не конкурируют с ним.
                     neg = logits.masked_fill(positive, -1e9).logsumexp(dim=1, keepdim=True)
                     cost = F.softplus(neg - logits)
                 loss = ((cost * positive).sum(dim=1) / positive.sum(dim=1)).mean()
@@ -136,7 +136,7 @@ def fit(x, y, ptr, names, path, threads=6):
 
 @torch.inference_mode()
 def score(x, ptr, names, path, threads=6):
-    """Mean logits of both models for each item in its supplied candidate list."""
+    """средняя оценка двух сетей для каждого кандидата в переданном списке."""
     torch.set_num_threads(threads)
     saved = torch.load(Path(path) / "deep.pt", map_location="cpu", weights_only=True)
     if list(names) != saved["names"]:

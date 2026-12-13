@@ -1,4 +1,4 @@
-"""Fast CLI checks without loading the graph, model weights or original data."""
+"""быстрые проверки команд без графа, весов и исходных данных."""
 
 import csv
 import importlib.util
@@ -22,6 +22,7 @@ class ExtraPredictionTest(unittest.TestCase):
         def fake_ranked(d, day, q, temp, src, threads, batch):
             self.assertIs(d, data)
             self.assertEqual(day, 0)
+            self.assertEqual(src, root / "models")
             self.assertEqual(batch, 2100)
             if not empty:
                 yield 0, np.array([0, 12, 14]), np.arange(14)
@@ -41,7 +42,7 @@ class ExtraPredictionTest(unittest.TestCase):
             "run": SimpleNamespace(ranked=fake_ranked),
             "verify": SimpleNamespace(verify=fake_verify),
         }):
-            spec = importlib.util.spec_from_file_location("extra_under_test", root / "predict_extra.py")
+            spec = importlib.util.spec_from_file_location("extra_under_test", root / "src" / "predict_extra.py")
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
         with patch.object(sys, "argv", ["predict_extra.py", "--data", folder, "--out", folder]):

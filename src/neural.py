@@ -1,4 +1,4 @@
-"""Small listwise neural reranker. The only runtime dependency is NumPy."""
+"""небольшая сеть для ранжирования списка на NumPy."""
 
 import os
 from pathlib import Path
@@ -10,11 +10,11 @@ SEED = 17391
 WIDTH = 48
 HIDDEN = 16
 EPOCHS = 8
-BATCH = 96  # complete queries, no sampling within a list
+BATCH = 96  # целые запросы, без отбора отдельных кандидатов внутри списка
 
 
 def _groups(ptr, n, threads):
-    # A hint to Accelerate on macOS, if no explicit limit was set by the caller.
+    # ограничиваем число потоков библиотеки Accelerate на macOS, если лимит ещё не задан.
     os.environ.setdefault("VECLIB_MAXIMUM_THREADS", str(threads))
     ptr = np.asarray(ptr, dtype=np.int64)
     if ptr[0] != 0 or ptr[-1] != n or (np.diff(ptr) < 0).any():
@@ -23,7 +23,7 @@ def _groups(ptr, n, threads):
 
 
 def _transform(raw):
-    # Signed log1p handles counts, age sentinels, ratios and signed deltas.
+    # знаковый log1p обрабатывает счётчики, давность, отношения и разности.
     z = np.array(raw, dtype=np.float32, order="C", copy=True)
     if z.min() < 0:
         np.log1p(np.abs(z), out=z)
@@ -46,7 +46,7 @@ def _forward(x, first, weights):
     h = x @ w1
     h += b1
     np.maximum(h, 0, out=h)
-    # One permutation-invariant context vector per list.
+    # один вектор контекста на список, не зависящий от перестановки кандидатов.
     context = np.add.reduceat(h, first, axis=0)
     context /= lens[:, None]
     v = h @ w2
@@ -60,7 +60,7 @@ def _grad(x, first, target, weights):
     logits -= np.repeat(np.maximum.reduceat(logits, first), lens)
     prob = np.exp(logits)
     prob /= np.repeat(np.add.reduceat(prob, first), lens)
-    # Each query gets weight 1 irrespective of how many contacts were made.
+    # вес запроса равен единице независимо от числа положительных контактов.
     pos = target > 0
     loss = -np.dot(target[pos], np.log(np.maximum(prob[pos], 1e-30)))
     delta = (prob - target) / len(first)
@@ -79,7 +79,7 @@ def _grad(x, first, target, weights):
 
 
 def fit(x, y, ptr, names, path, threads=5):
-    """Fit on complete lists and write neural.npz. Lists without a hit carry no loss."""
+    """обучение на целых списках с сохранением neural.npz; списки без попаданий не дают потерь."""
     first = _groups(ptr, len(x), threads)
     y = np.asarray(y, np.float32).reshape(-1)
     if x.shape != (len(y), len(names)):
@@ -91,14 +91,14 @@ def fit(x, y, ptr, names, path, threads=5):
         raise ValueError("No lists with both positive and negative candidates")
     first, lens, counts = first[good], lens[good], counts[good]
     rng = np.random.default_rng(SEED)
-    # Avoid periodic subsampling: many sorted candidate lists have identical lengths.
+    # выбираем случайно: периодический отбор может сместить списки одинаковой длины.
     sample_idx = np.sort(rng.choice(len(x), size=min(len(x), 100000), replace=False))
     sample = _transform(x[sample_idx])
     mean = sample.mean(axis=0, dtype=np.float64).astype(np.float32)
     scale = 1.0 / np.maximum(sample.std(axis=0, dtype=np.float64).astype(np.float32), 0.005)
     del sample
 
-    # Cache contiguous, scaled training rows, leaving x intact for CatBoost.
+    # сохраняем преобразованные строки; исходную матрицу оставляем для CatBoost.
     data = np.empty(x.shape, dtype=np.float32)
     for i in range(0, len(x), 65536):
         data[i : i + 65536] = _scale(_transform(x[i : i + 65536]), mean, scale)
@@ -130,7 +130,7 @@ def fit(x, y, ptr, names, path, threads=5):
             grads, ce = _grad(data[idx], offsets[:-1], target, params)
             loss += float(ce)
             step += 1
-            # Adam with bias correction.
+            # шаг Adam с поправкой смещения.
             eta = lr * (1 - 0.999**step) ** 0.5 / (1 - 0.9**step)
             for w, a, b, g in zip(params, m, v, grads):
                 a *= 0.9
@@ -148,7 +148,7 @@ def fit(x, y, ptr, names, path, threads=5):
 
 
 def score(x, ptr, names, path, threads=5):
-    """Return one raw listwise logit per candidate, aligned with the input."""
+    """оценка каждого кандидата в порядке входного списка."""
     first = _groups(ptr, len(x), threads)
     with np.load(Path(path) / "neural.npz", allow_pickle=False) as f:
         if f["names"].tolist() != list(names):

@@ -1,4 +1,4 @@
-"""Независимая сверка answer.csv с исходными parquet, без индексов модели."""
+"""независимая сверка answer.csv с исходными parquet, без индексов модели."""
 
 import argparse
 import csv
@@ -14,7 +14,7 @@ ITEMS = re.compile(r"(?:-?[0-9]+(?: -?[0-9]+){0,9})?")
 
 
 def load_answer(db, path):
-    """Читаем по одной физической строке, сохраняя request_id как строку."""
+    """читаем по одной физической строке, сохраняя request_id как строку."""
     digest = hashlib.sha256()
     db.execute("CREATE TEMP TABLE pred(request_id VARCHAR, ids BIGINT[])")
     keys, values = [], []
@@ -110,7 +110,7 @@ def verify(data, answer, requests="requests.parquet", cut_us=0):
             "В выдаче есть недопустимое объявление",
         )
 
-        # У покупателя может быть сообщение по самой опоре. Вычитаем её только один раз.
+        # покупатель мог писать по самой опоре; вычитаем её только один раз.
         check(
             """
             WITH sizes AS (

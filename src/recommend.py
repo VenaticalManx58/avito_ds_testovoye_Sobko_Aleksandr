@@ -1,4 +1,4 @@
-"""Sparse candidate retrieval and point-in-time ranking features."""
+"""поиск кандидатов и признаки ранжирования на временном срезе."""
 
 import numpy as np
 from index_data import DAY, H, VIEW, FAV, MSG, span, starts, ug
@@ -13,7 +13,7 @@ def count(rows, size):
 
 
 def lookup(keys, wanted):
-    """Sorted unique keys -> positions. Last (dummy) row stands for a miss."""
+    """позиции ключей в отсортированном массиве; последняя фиктивная строка означает пропуск."""
     j = np.searchsorted(keys, wanted)
     if len(keys):
         j[keys[np.minimum(j, len(keys) - 1)] != wanted] = len(keys)
@@ -21,7 +21,7 @@ def lookup(keys, wanted):
 
 
 def popularity(d, cut):
-    """Statistics at t < cut, in chunks of consecutive item IDs, including zero support."""
+    """статистики до отсечения по блокам объявлений, включая объявления без событий."""
     columns = "users views fav msg events_1h events_6h views_1d fav_1d msg_1d views_3d fav_3d msg_3d".split()
     out = {k: np.zeros(d.n, INT) for k in columns}
     out.update({k: np.full(d.n, 9999, FLOAT) for k in ["oldest_h", "latest_h", "last_msg_h"]})
@@ -69,7 +69,7 @@ def popularity(d, cut):
         out["latest_h"][items] = np.minimum.reduceat(h, ix)
         out["last_msg_h"][items] = np.minimum.reduceat(np.where(m, h, 9999.0), ix)
 
-        # Buyer-level signals avoid inflating the trend with refreshes.
+        # уникальная аудитория уменьшает влияние повторных обновлений страницы на тренд.
         first = np.flatnonzero(distinct)
         last = np.r_[first[1:], len(pos)] - 1
         new_item = starts(i[first])
@@ -78,7 +78,7 @@ def popularity(d, cut):
         out["msg_6h"][items] = np.add.reduceat(m & (h <= 6), ix, dtype=INT)
         out["fav_6h"][items] = np.add.reduceat(f & (h <= 6), ix, dtype=INT)
         out["revisits"][items] = np.add.reduceat((h[first] - h[last]) > 0.5, new_item, dtype=INT)
-        # Interactions after the cut are censored; never use their time as a feature.
+        # события после отсечения не используются, включая их время.
         valid = pos[d.k[pos] == VIEW]
         nxt = np.minimum(valid + 1, len(d.t) - 1)
         same = (d.ugid[nxt] == d.ugid[valid]) & (d.t[nxt] < cut)
@@ -92,12 +92,12 @@ def popularity(d, cut):
             (h[first] - h[last] > 1) & np.maximum.reduceat(m, first), new_item, dtype=INT
         )
 
-    # Integer arithmetic for stable tie-breaking. Relative weights by age: 12, 4, 1.
+    # целочисленные оценки дают устойчивые равенства; веса по давности — 12, 4 и 1.
     def engagement(s):
         return out["views" + s] + 3 * out["fav" + s] + 10 * out["msg" + s]
 
     out["pop"] = 8 * engagement("_1d") + 3 * engagement("_3d") + engagement("")
-    # Within each group, break ties by original signed item_id (the dense order).
+    # при равной популярности внутри группы сохраняем порядок знаковых item_id.
     top = np.empty(d.n, INT)
     rank = np.empty(d.n, INT)
     for a, b in zip(d.gs[:-1], d.gs[1:]):
@@ -109,7 +109,7 @@ def popularity(d, cut):
 
 
 def by_row(row, score, item):
-    """Sort within each row. Always prefer smaller signed item_id at equal score."""
+    """сортировка внутри запроса; при равном счёте первым идёт меньший знаковый item_id."""
     order = np.lexsort((item, -score, row))
     boundary = starts(row[order])
     rank = np.arange(len(order), dtype=INT) - np.repeat(
@@ -119,7 +119,7 @@ def by_row(row, score, item):
 
 
 def personal(d, cut, q):
-    """One feature row for each (query, touched item), including blocked items."""
+    """признаки прошлых действий по паре «запрос — объявление», включая запрещённые объявления."""
     a = q["a"]
     ix = lookup(d.uk, ug(q["user"], d.g[a]))
     ok = np.flatnonzero(ix < len(d.uk))
@@ -132,7 +132,7 @@ def personal(d, cut, q):
     key = uid[j[b]]
     t = d.t[p]
     age = (cut - t) / H
-    # Time until next event in the same group, capped and censored at the cutoff.
+    # пауза до следующего действия в группе ограничена отсечением и верхним пределом.
     next_t = np.full(len(p), cut, I64)
     same = r[1:] == r[:-1]
     next_t[:-1][same] = t[1:][same]
@@ -164,7 +164,7 @@ def personal(d, cut, q):
     h["interest"] = (1 + np.log1p(h["seen"])) * np.exp2(-h["recent_h"] / 36) + 3 * np.log1p(
         h["saved"]
     ) * np.exp2(-h["favorite_h"] / 144)
-    # Attribute an individual order to history before candidate-source merging.
+    # сначала определяем личный порядок истории, затем объединяем источники.
     h["r"] = (key // d.n).astype(INT)
     h["item"] = (key % d.n).astype(INT)
     h["key"] = key
@@ -172,8 +172,8 @@ def personal(d, cut, q):
 
 
 def targets(d, cut, q):
-    """All eligible new first contacts in the NEXT day. No candidate-list join here."""
-    # The index has only the first-ever message observed for each buyer/item.
+    """все допустимые первые контакты следующих суток, независимо от пула кандидатов."""
+    # в индексе хранится только первое наблюдаемое сообщение по паре покупателя и объявления.
     pos = np.flatnonzero((d.k == MSG) & (d.t >= cut) & (d.t < cut + DAY))
     keys = ug(q["user"], d.g[q["a"]])
     j = np.argsort(keys)
@@ -188,7 +188,7 @@ def targets(d, cut, q):
 
 
 def locations(d, top):
-    # Stable sort preserves descending popularity within a location.
+    # устойчивая сортировка сохраняет порядок популярности внутри локации.
     k = d.g[top].astype(I64) * (1 << 32) + d.location_id[top]
     j = np.argsort(k, kind="stable")
     b = starts(k[j])

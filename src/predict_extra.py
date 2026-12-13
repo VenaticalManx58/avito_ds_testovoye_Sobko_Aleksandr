@@ -1,4 +1,4 @@
-"""Predict requests_extra.parquet with the saved ensemble, without training."""
+"""прогноз дополнительных запросов на сохранённом ансамбле, без обучения."""
 
 import argparse
 import csv
@@ -16,7 +16,7 @@ def main():
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--cache", type=Path, default=Path("work/index"))
     parser.add_argument("--temp", type=Path, default=Path("work/cache"))
-    parser.add_argument("--src", type=Path, default=Path(__file__).resolve().parent)
+    parser.add_argument("--src", type=Path, default=Path(__file__).resolve().parents[1] / "models")
     parser.add_argument("--out", type=Path, default=Path("extra_results"))
     parser.add_argument("--threads", type=int, default=4)
     args = parser.parse_args()

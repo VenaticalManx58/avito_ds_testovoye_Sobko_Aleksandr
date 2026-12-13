@@ -1,4 +1,4 @@
-"""Offline integer indexes. No event statistics or labels are stored here."""
+"""целочисленные индексы событий; статистики и метки здесь не сохраняются."""
 
 from pathlib import Path
 import argparse
@@ -19,7 +19,7 @@ def log(*args):
 
 
 def starts(keys):
-    """First position per contiguous equal-key run."""
+    """первая позиция каждого непрерывного участка одинаковых ключей."""
     return np.r_[0, np.flatnonzero(keys[1:] != keys[:-1]) + 1] if len(keys) else np.empty(0, int)
 
 
@@ -53,7 +53,7 @@ def prepare(data, cache, threads=8):
         assert not np.ma.is_masked(a), col
         np.save(cache / col, a)
     n = len(c["g"])
-    # Unique (user, group) and (query, item) codes fit in signed int64 on this dataset.
+    # коды пар «покупатель — группа» и «запрос — объявление» помещаются в int64.
     assert n < 2**31 and c["g"][-1] < 2**30
     del c
     log("Ordering events by buyer, catalog group and time")
@@ -67,8 +67,8 @@ def prepare(data, cache, threads=8):
     db.close()
     assert not any(np.ma.is_masked(x) for x in ev.values())
     assert len(ev["i"]) < 2**31
-    # Identical buyer/item/action/time collapses to one event. Later copies of
-    # a first contact never create another positive, even across a time split.
+    # одинаковые покупатель, объявление, действие и время дают одно событие.
+    # повторы первого сообщения не создают новую цель, в том числе после отсечения.
     same = np.ones(max(0, len(ev["t"]) - 1), bool)
     for col in ["u", "i", "t", "k"]:
         same &= ev[col][1:] == ev[col][:-1]
@@ -81,8 +81,8 @@ def prepare(data, cache, threads=8):
     for name in ["u", "eg", "i", "t", "k"]:
         np.save(cache / name, ev[name])
     log("Inverting", len(ev["i"]), "events")
-    # Stable item -> event positions. The index contains raw rows, including later dates.
-    # All accesses for model features must intersect with t < boundary.
+    # обратный индекс содержит и будущие события; порядок внутри объявления устойчивый.
+    # при расчёте признаков всегда оставляем только события до отсечения.
     idx = np.argsort(ev["i"], kind="stable").astype("int32")
     np.save(cache / "idx", idx)
     np.save(cache / "ptr", np.r_[0, np.bincount(ev["i"], minlength=n).cumsum()].astype("int32"))
@@ -95,7 +95,7 @@ def ug(user, group):
 
 
 def span(left, right):
-    """Expand [left_j, right_j) into row indices and positions without a Cartesian join."""
+    """разворачиваем интервалы [left_j, right_j) в номера строк и позиций без декартова соединения."""
     cnt = right.astype(np.int64) - left
     row = np.repeat(np.arange(len(cnt), dtype=np.int32), cnt)
     pos = np.arange(len(row), dtype=np.int32) + (right - cnt.cumsum()).astype(np.int32)[row]
@@ -128,7 +128,7 @@ class Index:
         return dict(a=a, user=x["user_id"], at=x["anchor_view_offset_us"], request=x["request_id"])
 
     def historical(self, cut, limit, seed):
-        # Only past views. At equal timestamps, smaller signed item_id wins.
+        # берём только прошлые просмотры; при равном времени выбираем меньший item_id.
         pos = np.flatnonzero((self.k == VIEW) & (self.t >= cut - 6 * H) & (self.t < cut))
         pos = pos[np.lexsort((self.i[pos], -self.t[pos], self.ugid[pos]))]
         pos = pos[starts(self.ugid[pos])]

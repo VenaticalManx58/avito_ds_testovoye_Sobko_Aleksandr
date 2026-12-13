@@ -1,5 +1,5 @@
-// CPU kernel for bounded, multi-seed item-to-item and session-neighbor search.
-// Python owns all input/output arrays. No dense item x item matrix.
+// поиск соседей по нескольким исходным объявлениям с ограниченным обходом.
+// входные и выходные массивы принадлежат Python; плотная матрица объявлений не нужна.
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -19,7 +19,7 @@ struct Related {
     float related = 0;
     float inverse = 0;
 };
-// Graph signals: base + degree-corrected walks and session evidence.
+// признаки связей, переходов с поправкой на активность и близких сессий.
 constexpr int NF = 60;
 extern "C" int feature_count() { return NF; }
 struct Item {
@@ -83,8 +83,8 @@ extern "C" int expand(int n, int threads, int maxout, Long cut, const int *it, c
                         offer(x);
                     }
                 }
-                // Seed order is anchor first, then a mix of recent views, saves and messages.
-                // At most one occurrence of the seed per other buyer, all strictly pre-cut.
+                // сначала идёт опора, затем недавние просмотры, избранное и сообщения.
+                // для каждого другого покупателя берём один последний визит строго до отсечения.
                 for (int l = seed_ptr[r]; l < seed_ptr[r + 1]; l++) {
                     int s = seed_id[l], limit = s == a ? 600 : 240;
                     hits.clear();
@@ -107,8 +107,8 @@ extern "C" int expand(int n, int threads, int maxout, Long cut, const int *it, c
                     for (int p : hits) {
                         int gid = ug[p];
                         if (s < lo || s >= hi) {
-                            // Same microcategory but another region: locate this buyer's
-                            // block in the requested group. Only count observed overlaps.
+                            // для той же микрокатегории в другом регионе ищем действия этого покупателя
+                            // в целевой группе; учитываем только наблюдаемые пересечения.
                             if (s < lo) {
                                 while (gid < *n_groups && user[us[gid]] == user[p] &&
                                        it[us[gid]] < lo)
@@ -131,13 +131,13 @@ extern "C" int expand(int n, int threads, int maxout, Long cut, const int *it, c
                         rel.mass += strength;
                     }
                 }
-                // Neighbor similarity is a sum over distinct source items,
-                // corrected for donor activity. Do not count repeat clicks as new overlaps.
+                // сходство с покупателем определяется общими исходными объявлениями
+                // с поправкой на его активность; повторные клики не добавляют новых пересечений.
                 for (auto &kv : shared) {
                     Related &u = kv.second;
                     u.related = u.mass * u.inverse * sqrtf(float(u.common));
                 }
-                // Put all seeds of one related buyer together before aggregating.
+                // перед суммированием собираем исходные объявления одного покупателя вместе.
                 stable_sort(links.begin(), links.end(),
                             [](Link a, Link b) { return a.gid < b.gid; });
                 int serial = 0;
@@ -146,7 +146,7 @@ extern "C" int expand(int n, int threads, int maxout, Long cut, const int *it, c
                     int own = buyer_intent[l];
                     Related rel = shared[g];
                     float sw = seed_weight[l] / sqrtf(support[s] + 6.f);
-                    // Earlier visits can reveal the original search session.
+                    // предыдущий визит может показать исходную сессию поиска.
                     int last = p;
                     int first = max(us[ug[p]], p - 64);
                     ++serial;
@@ -167,8 +167,8 @@ extern "C" int expand(int n, int threads, int maxout, Long cut, const int *it, c
                         const int b = max(us[g], center - 24),
                                   e = min(rel.end, center + 25 - int(cross));
                         float scale = 1.f / sqrtf(float(center - b + 1));
-                        // Iterate nearest first. One support count per buyer, seed and candidate.
-                        // Repeated contacts and saves add separate binary-action evidence.
+                        // сначала обходим ближайшие события; связь учитываем один раз на покупателя, исходное объявление и кандидата.
+                        // избранное и сообщения дают отдельные сигналы сильного действия.
                         for (int k = 1; k <= 48; k++) {
                             int d = (k + 1) / 2;
                             int j = center + (k % 2 ? d - int(cross) : -d);
@@ -187,8 +187,8 @@ extern "C" int expand(int n, int threads, int maxout, Long cut, const int *it, c
                             float weight =
                                 sw * decay / (sqrtf(float(d)) * (1.f + fabsf(gap) * .25f));
                             if (x.stamp != serial) {
-                                // Path features for a non-backtracking two-edge random walk,
-                                // session affinity, recency and shared intent.
+                                // признаки двухшаговых переходов без немедленного возврата,
+                                // сходства сессий, давности и общего интереса.
                                 float shortness = 1.f / (1.f + fabsf(gap) * 18.f);
                                 float proximity = 1.f / sqrtf(float(d));
                                 float fresh = 1.f / (1.f + float(cut - ts[j]) / 8.64e10f);
@@ -299,7 +299,7 @@ extern "C" int expand(int n, int threads, int maxout, Long cut, const int *it, c
                     x.f[23] = k + 1;
                     offer(x);
                 }
-                // Diversify with session-KNN and degree-normalized diffusion.
+                // добавляем кандидатов по сходству сессий и связям с поправкой на популярность.
                 int ns = min(185, int(order.size()));
                 partial_sort(order.begin(), order.begin() + ns, order.end(), [&](int i, int j) {
                     float x = cand[i].f[49], y = cand[j].f[49];
@@ -321,7 +321,7 @@ extern "C" int expand(int n, int threads, int maxout, Long cut, const int *it, c
                         offer(x);
                     }
                 }
-                // Include both trend and popularity. Extend popularity if necessary.
+                // объединяем тренд и популярность; при нехватке продолжаем список популярности.
                 for (int j = lo, k = 0; j < hi && k < 55; j++) {
                     Item &x = get(hot[j]);
                     if (!x.blocked) {

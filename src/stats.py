@@ -1,4 +1,4 @@
-"""Per-cut counts and orderings. The cache is disposable."""
+"""счётчики и сортировки на временном срезе; кэш можно пересоздать."""
 
 import argparse
 from pathlib import Path
@@ -19,7 +19,7 @@ def build(d, day, folder):
         return file
     log("Building statistics", day)
     p, top = popularity(d, -DAY * day)
-    # Trend, recent conversion with empirical smoothing and day-one activity.
+    # тренд учитывает свежую активность и сглаженную частоту сообщений.
     day_v = p["views_1d"].astype(float)
     recent = day_v + 2 * p["fav_1d"] + 10 * p["msg_1d"] + 1.5 * p["events_6h"]
     rate = (p["msg_3d"] + 0.4) / (p["views_3d"] + 15)
@@ -36,7 +36,7 @@ def build(d, day, folder):
         htop[left:right] = order + left
         hrank[order + left] = np.arange(1, right - left + 1)
     p["heat_rank"] = hrank
-    # Keep only item rows with activity for storage.
+    # для хранения оставляем только объявления с событиями.
     idx = np.flatnonzero(p["users"]).astype("int32")
     keep = {k: v[idx] for k, v in p.items() if k not in ["pop_rank", "heat_rank"]}
     np.savez(file, idx=idx, top=top, htop=htop, **keep)

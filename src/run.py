@@ -1,4 +1,4 @@
-"""Reproducible, time-split item-to-item system. Run with launch.sh."""
+"""двухэтапная система рекомендаций с временной валидацией; запуск через launch.sh."""
 
 import os
 
@@ -41,7 +41,7 @@ def block(args):
     hit100 = hit10 = done = 0
     for off, b, i in ranked(d, 1, q, temp, src, threads, batch):
         stop = off + len(b) - 1
-        # Ranking has completed. Only now attach labels by the original full query index.
+        # метки присоединяем только после ранжирования, по исходному номеру запроса.
         r = rows(b)
         key = (start + off + r.astype(np.int64)) * d.n + i
         y = lookup(truth, key) < len(truth)
@@ -129,7 +129,7 @@ def main():
     a.add_argument("--cache", type=Path, default=Path("work/index"))
     a.add_argument("--temp", type=Path, default=Path("work/cache"))
     a.add_argument("--out", type=Path, default=Path("results"))
-    a.add_argument("--src", type=Path, default=Path(__file__).parent)
+    a.add_argument("--src", type=Path, default=Path(__file__).resolve().parents[1] / "models")
     a.add_argument("--threads", type=int, default=8)
     a.add_argument("--jobs", type=int, choices=(1, 2, 3), default=2)
     a.add_argument("--mode", choices=["all", "predict", "check", "evaluate"], default="predict")

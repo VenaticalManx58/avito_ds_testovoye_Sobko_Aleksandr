@@ -1,4 +1,4 @@
-"""Form training lists for ranking and a time-separated development set."""
+"""обучающие списки и отдельный временной срез для подбора конфигурации."""
 
 from pathlib import Path
 import argparse
@@ -31,8 +31,8 @@ def samples(d, day, temp, threads):
     )
     log("Preparing", info)
     if training:
-        # A constant-label list has zero pairwise gradient. During supervised
-        # training, lazily materialize only lists that could contain a pair.
+        # список с одинаковыми метками не даёт парного градиента.
+        # при обучении сохраняем только списки, где возможна положительно-отрицательная пара.
         q = {k: v[size > 0] for k, v in q.items()}
         truth, size = targets(d, cut, q)
     xx, yy, counts, items = [], [], [], []
@@ -42,8 +42,8 @@ def samples(d, day, temp, threads):
         if training:
             useful = np.bincount(row[y] - start, minlength=len(b) - 1) > 0
         else:
-            # Generate every development query first. Empty targets contribute
-            # zero under any model and do not need to be retained on disk.
+            # сначала генерируем все проверочные запросы.
+            # запросы без целей всегда дают ноль и не требуют хранения матрицы на диске.
             useful = size[start : start + len(b) - 1] > 0
         keep = useful[row - start]
         xx.append(x[keep])

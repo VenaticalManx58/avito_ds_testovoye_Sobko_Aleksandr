@@ -1,4 +1,4 @@
-"""Small end-to-end tests, including a clean build of the candidate kernel."""
+"""проверки полного контура на небольших данных, включая сборку модуля кандидатов."""
 
 from contextlib import redirect_stdout
 from io import StringIO
@@ -19,8 +19,8 @@ DAY_NO = 2
 T = -DAY_NO * DAY
 A, B, C, D, BLOCKED = -11, 7, 8, 9, 10
 V, F, M = "view", "favorite", "first_text_message"
-# Event offsets relative to T. Items 29 and 30 are from regions on either side
-# of the anchor region in the index. Item 31 belongs to another category.
+# время событий задано относительно T; объявления 29 и 30 находятся в других регионах.
+# объявление 31 относится к другой микрокатегории.
 PAST = [
     (1, B, F, -5 * H),
     (1, C, V, -4 * H),
@@ -48,24 +48,24 @@ PAST = [
     (6, 31, V, -4 * H),
     (6, D, V, -3 * H),
     (7, 29, V, -73 * H - 1_000_000),
-    (7, D, V, -H),  # one second outside the 72 h pair window
+    (7, D, V, -H),  # на одну секунду за пределами окна в 72 часа
     (8, 29, V, -73 * H),
-    (8, D, V, -H),  # exactly at the inclusive boundary
-    # Only the second most recent visit to A can retrieve C for buyer 9.
-    (9, A, V, -202 * H),  # third visit must be ignored
+    (8, D, V, -H),  # точно на включённой границе окна
+    # для покупателя 9 только предпоследний визит к A позволяет найти C.
+    (9, A, V, -202 * H),  # третий визит не должен учитываться
     (9, D, V, -201 * H),
     (9, A, V, -102 * H),
     (9, C, V, -102 * H + 20_000_000),
     (9, C, V, -102 * H + 40_000_000),
     (9, A, V, -H),
-    # Buyer 10 contacted two items (including a seed the query buyer also
-    # contacted). More than one shared seed must not inflate buyer counts.
+    # покупатель 10 писал по двум объявлениям, включая общее исходное объявление.
+    # несколько общих исходных объявлений не должны увеличивать число покупателей.
     (10, BLOCKED, M, -4 * H),
     (10, BLOCKED, M, -3 * H),
     (10, B, F, -2 * H),
     (10, C, M, -H),
     (10, C, M, -H),
-    # A final eligible view without an observed next event is censored at T.
+    # для последнего просмотра следующее событие до T неизвестно.
     (11, C, V, -30_000_000),
 ]
 FUTURE = [
@@ -215,18 +215,18 @@ class TemporalTest(unittest.TestCase):
             items = d.item_id[key[key // d.n == r] % d.n]
             self.assertEqual(set(items), expected)
             self.assertEqual(sizes[r], len(expected))
-        # A true positive outside even the broad candidate pool remains in the denominator.
+        # цель вне всего пула кандидатов остаётся в знаменателе метрики.
         self.assertNotIn(225, self.items("large"))
         self.assertEqual(np.count_nonzero((d.u == 2) & (d.k == MSG) & (d.item_id[d.i] == B)), 1)
 
     def test_directed_contact_and_distinct_buyers(self):
         row = self.features(B)
-        # Multiple A visits by buyer 2. Only buyer 2 has a forward A -> message.
-        self.assertEqual(row["a_v2m"], 2)  # two visits, one directed donor
+        # у покупателя 2 несколько визитов к A; только у него есть переход от A к сообщению.
+        self.assertEqual(row["a_v2m"], 2)  # два визита, один покупатель с направленным переходом
         self.assertEqual(row["msg_donors"], 2)
-        self.assertEqual(row["cn"], 3)  # buyers 2, 3 and 10 (a favorite)
-        self.assertEqual(row["links"], 4)  # buyer 10 contributes through two seeds
-        self.assertEqual(row["a_links"], 2)  # two other buyers, only one in forward order
+        self.assertEqual(row["cn"], 3)  # покупатели 2, 3 и 10; у последнего было избранное
+        self.assertEqual(row["links"], 4)  # покупатель 10 даёт связи через два исходных объявления
+        self.assertEqual(row["a_links"], 2)  # два других покупателя, только у одного события идут в прямом порядке
         self.assertEqual(row["msg"], 2)
         self.assertEqual(row["saved"], 1)
         self.assertEqual(self.features(C)["seen"], 1)
@@ -244,7 +244,7 @@ class TemporalTest(unittest.TestCase):
         row = self.features(C)
         self.assertGreater(row["distant"], 0)
         self.assertEqual(row["a_links"], 1)
-        self.assertEqual(row["links"], 3)  # 9 via A, 10 via two other seeds
+        self.assertEqual(row["links"], 3)  # покупатель 9 через A, покупатель 10 через два других исходных объявления
         self.assertEqual(row["cn"], 2)
         self.assertEqual(row["msg_donors"], 1)
         self.assertEqual(row["msg"], 1)
@@ -253,7 +253,7 @@ class TemporalTest(unittest.TestCase):
 
     def test_distinct_reach_and_censored_dwell(self):
         row = self.features(C)
-        self.assertEqual(row["deep_views"], 1)  # 20 s gap, not the 30 s crossing T
+        self.assertEqual(row["deep_views"], 1)  # пауза 20 секунд; переход через T за 30 секунд не учитывается
         self.assertEqual(row["users"], 4)
         self.assertEqual(row["reach_6h"], 3)
         self.assertEqual(row["reach_1h"], 2)
@@ -305,7 +305,7 @@ class TemporalTest(unittest.TestCase):
     def test_attention_saved_weights_and_list_isolation(self):
         import deep
 
-        folder = Path(__file__).parent
+        folder = Path(__file__).resolve().parents[1] / "models"
         scores = deep.score(self.x, self.ptr, self.names, folder, 1)
         self.assertTrue(np.all(np.isfinite(scores)))
         for lo, hi in zip(self.ptr[:-1], self.ptr[1:]):

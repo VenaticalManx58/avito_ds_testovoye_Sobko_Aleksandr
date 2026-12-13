@@ -1,8 +1,4 @@
-"""Frozen ensemble settings used for the submitted predictions.
-
-Scales retain their full precision. A retraining run writes its own copy next to
-the new weights; --src always selects settings and weights from the same folder.
-"""
+"""настройки отправленного ансамбля с полной точностью коэффициентов; папка --src задаёт и настройки, и веса."""
 
 CONFIG = {'retrieval': {'name': 'hybrid',
                'models': ['deep', 'xendcg'],

@@ -1,4 +1,4 @@
-"""Past-only user sequences across all eligible catalog groups in the index."""
+"""последовательности прошлых действий покупателя по объявлениям каталога."""
 
 import numpy as np
 from index_data import H, VIEW, FAV, MSG, span, starts
@@ -12,19 +12,14 @@ def _index(keys, wanted):
 
 
 def context(d, cut, q, h, r, i):
-    """Candidate features, including when a batch only contains sampled negatives.
-
-    The item-level sequence uses all groups to estimate dwell time. A gap of
-    30 minutes begins a new session. All order statistics are computed before
-    intersecting history with the candidate shortlist.
-    """
+    """признаки действий до отсечения; пауза от 30 минут начинает новую сессию. порядок событий определяется до отбора кандидатов."""
     users = q["user"].astype(d.u.dtype, copy=False)
     n = len(users)
     row, p = span(np.searchsorted(d.u, users), np.searchsorted(d.u, users, side="right"))
     times = d.t[p]
     keep = times < cut
     row, p, times = row[keep], p[keep], times[keep]
-    # Stable ties use the index's group/item/action order. Sort only this batch.
+    # при равном времени сохраняем порядок группы, объявления и действия в индексе.
     width = int(np.ptp(times)) + 1 if len(times) else 1
     if n * width < 2**62 and len(times):
         order = np.argsort(row.astype(np.int64) * width + (times - times.min()), kind="stable")
@@ -39,7 +34,7 @@ def context(d, cut, q, h, r, i):
     is_view = kind == VIEW
     is_msg = kind == MSG
     is_fav = kind == FAV
-    # Match each (row, item) with every prior action in chronological order.
+    # собираем прошлые действия для каждой пары «запрос — объявление» по времени.
     pos = np.flatnonzero(group)
     key = row[pos].astype(np.int64) * d.n + d.i[p[pos]]
     j = np.argsort(key, kind="stable")
@@ -64,8 +59,8 @@ def context(d, cut, q, h, r, i):
     def end_count(mask):
         return np.bincount(row[mask], minlength=n).cumsum()
 
-    # Global action gaps at each view. Last event is censored, never use cut
-    # as a fictitious following event. A long idle interval is not reading time.
+    # для последнего события следующая пауза неизвестна; отсечение не считается событием.
+    # долгое отсутствие действий не считаем временем чтения.
     v = is_view[z]
     after = np.r_[dt, -1.0][z]
     valid = v & (after >= 0) & (after < 1800)
@@ -82,7 +77,7 @@ def context(d, cut, q, h, r, i):
     revisit = np.diff(times[z], prepend=0) * 1e-6
     revisit[b] = 0.0
     add("revisit_s", peak(revisit))
-    # Views and contacts following the most recent interaction with the item.
+    # просмотры и контакты после последнего действия с кандидатом, но до отсечения.
     add(
         "back_views",
         (end_count(group & is_view)[row[last]] - np.cumsum(group & is_view, dtype=np.int32)[last]),
@@ -96,14 +91,14 @@ def context(d, cut, q, h, r, i):
         "later_saves",
         end_count(group & is_fav)[row[last]] - np.cumsum(group & is_fav, dtype=np.int32)[last],
     )
-    # A previous save counts only if it belongs to this buyer-item pair.
+    # избранное учитываем только для этой пары покупателя и объявления.
     last_saved = np.maximum.accumulate(np.where(is_fav[z], np.arange(len(z)), -1))
     first = np.repeat(b, np.diff(np.r_[b, len(z)]))
     add("after_save", total(v & (last_saved >= first)))
     latest = np.bincount(row, minlength=n).cumsum() - 1
     add("session_views", total(v & (session[z] == session[latest[row[z]]])))
 
-    # Global contact propensity and recent geographic preference across groups.
+    # общая склонность к сообщениям и недавние предпочтения по локациям.
     def by_user(name, values):
         result["ctx_" + name] = values.astype(np.float32)[r]
 

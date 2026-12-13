@@ -1,4 +1,4 @@
-"""Model selection uses only the development cut two days before test."""
+"""подбор моделей только на срезе за двое суток до итогового отсечения."""
 
 import argparse
 import json
@@ -22,7 +22,7 @@ def rows(ptr):
 def topk(ptr, items, scores, k):
     assert np.isfinite(scores).all()
     r = rows(ptr)
-    # Dense item ordering in a group is the original signed item order.
+    # плотный индекс внутри группы сохраняет порядок знаковых item_id.
     order = np.lexsort((items, -scores, r))
     rank = np.arange(len(order), dtype=np.int32) - ptr[r[order]]
     b = np.r_[0, np.minimum(k, np.diff(ptr)).cumsum()]
@@ -74,7 +74,7 @@ class Scorer:
         return m.predict(x, prediction_type="RawFormulaVal", thread_count=self.threads)
 
 
-# Compare a fixed registry. No per-cohort weight search on the small development split.
+# сравниваем фиксированный набор вариантов без подбора весов по отдельным группам.
 SEARCH = {
     "attention": ["deep"],
     "mlp": ["mlp"],
@@ -120,15 +120,15 @@ def choose(scores, registry, b, item, y, den, metric):
 
 
 def load_config(src):
-    """Load settings from the same folder as weights, without module caching."""
+    """читаем настройки из папки весов без кэширования Python-модуля."""
     return runpy.run_path(str(Path(src) / "model_config.py"))["CONFIG"]
 
 
 def save_config(config, out):
-    """Keep a retrained ensemble's settings next to its saved weights."""
+    """сохраняем настройки переобученного ансамбля рядом с новыми весами."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    source = '"""Ensemble settings for the weights in this folder."""\n\nCONFIG = '
+    source = '"""настройки ансамбля для весов в этой папке."""\n\nCONFIG = '
     (out / "model_config.py").write_text(
         source + pformat(config, sort_dicts=False, width=88) + "\n", encoding="utf-8"
     )
@@ -149,7 +149,7 @@ def select(scorer, temp, out):
     pre = mix(raw, first["scale"], first["models"])
     j, b = topk(ptr, items, pre, 100)
     z = x[j]
-    # Only the list-dependent neural networks change with the new context.
+    # на отобранной сотне пересчитываются только сети, зависящие от контекста списка.
     scores = {
         k: (scorer.predict(k, z, b, names) if k in ["mlp", "deep"] else raw[k][j]) for k in MODES
     }
